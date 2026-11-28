@@ -423,3 +423,24 @@ body.ingame{background:#3b2412}
   .st .sm{flex-wrap:nowrap}
 }
 @media (orientation:landscape) and (max-height:560px){#infobar #hint{max-height:none;overflow:visible;line-height:1.3}#hint .warn{margin-top:0}}
+
+/* ===== v2.1 真實桌面：絨布紋理＋木紋桌框；牌更立體 ===== */
+.plane{border:12px solid transparent;padding:5px;border-radius:16px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 .1  0 0 0 0 0  0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E") padding-box,
+    radial-gradient(ellipse at 50% 45%,#2fae6c 0%,#1a8550 45%,#0f6238 80%,#0a4c2b 100%) padding-box,
+    repeating-linear-gradient(92deg,rgba(0,0,0,.08) 0 3px,rgba(255,255,255,.05) 3px 5px,rgba(0,0,0,.04) 5px 9px) border-box,
+    linear-gradient(180deg,#c48a4a 0%,#8f5622 35%,#6b3c14 70%,#4e2a0c 100%) border-box;
+  box-shadow:inset 0 0 0 2px #3a1f08,inset 0 6px 18px rgba(0,0,0,.55),inset 0 0 40px rgba(0,0,0,.35),0 0 0 2px #2a1504,0 3px 0 4px #5e3510,0 18px 28px rgba(0,0,0,.65)}
+.tile{filter:drop-shadow(1px 3px 2px rgba(0,0,0,.45))}
+.tile.sm,.tile.mini{filter:drop-shadow(0 2px 1px rgba(0,0,0,.45))}
+.rv .tile{filter:drop-shadow(1px 3px 2px rgba(0,0,0,.5))}
+#hand .tile{filter:drop-shadow(2px 4px 3px rgba(0,0,0,.55))}
+#hand .tile.sel{filter:drop-shadow(0 10px 8px rgba(0,0,0,.6)) drop-shadow(0 0 6px #ffb300)}
+#hand .tile.sel svg rect:nth-of-type(3){stroke:#ff8f00;stroke-width:3.5}
+#handrow{background:linear-gradient(180deg,#5b371a,#3b220d);box-shadow:inset 0 2px 0 rgba(255,255,255,.12),inset 0 -6px 12px rgba(0,0,0,.45);border:1px solid #2a1504}
+.wb{background:linear-gradient(180deg,#2fae6c,#0f6a3b);box-shadow:0 2px 1px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.35)}
+.wb.w1{background:linear-gradient(180deg,#5dcf92,#249159)}
+.ph-t i{background:linear-gradient(#f6eed6 0 22%,#3fbf7c 22%,#127a44);box-shadow:0 3px 2px rgba(0,0,0,.55),inset 0 -2px 0 rgba(0,0,0,.25)}
+.seat2 .sm .tile.mini{--w:30px}
+#v-game{background:radial-gradient(ellipse at 50% 30%,#6a4a2c 0%,#3a2412 55%,#1c1007 100%)}
