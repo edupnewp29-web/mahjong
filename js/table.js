@@ -79,7 +79,7 @@ var Table = (function () {
       var w = { dis: MJ.name(e.t), pong: '碰', chow: '吃', mk: '槓', ak: '槓', jk: '槓', hu: '胡', zimo: '自摸', flower: '補花' }[e.e];
       if (e.e === 'start') { startDice(); continue; }
       if (e.e === 'dis') SFX.clack(1); else if (e.e === 'pong' || e.e === 'chow' || e.e === 'mk' || e.e === 'ak' || e.e === 'jk') SFX.clack(1.3);
-      if (w && (e.e !== 'flower' || e.s === T.me)) speak(w);
+      if (w && (e.e !== 'flower' || e.s === T.me)) speak(w, T.seats[e.s] ? T.seats[e.s].av : null);
       if (e.e === 'pong' || e.e === 'chow' || e.e === 'mk' || e.e === 'ak' || e.e === 'jk' || e.e === 'hu' || e.e === 'zimo') T.say = { s: e.s, w: w, at: Date.now() };
       if (e.e === 'dis' && e.s !== T.me) T.pop = { t: e.t, at: Date.now() };
     }

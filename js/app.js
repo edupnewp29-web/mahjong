@@ -1,5 +1,5 @@
 /* ===== 外殼：畫面切換、名字、設定、英雄榜、線上名單 ===== */
-var APP_VERSION = 'v2.1', APP_DATE = '2026-11-28';
+var APP_VERSION = 'v2.2', APP_DATE = '2026-12-02';
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 var KP = /[?&]guest=1/.test(location.search) ? 'g_' : ''; /* 測試用：同一台電腦模擬另一支手機 */
@@ -26,11 +26,25 @@ function addStats(st, score, first) {
 
 /* ----- 語音報牌 ----- */
 var zhVoice = null;
-function pickVoice() { try { var vs = speechSynthesis.getVoices(); zhVoice = vs.find(function (v) { return /zh[-_]TW/i.test(v.lang); }) || vs.find(function (v) { return /^zh/i.test(v.lang); }) || null; } catch (e) { } }
+/* 只用台灣中文（zh-TW）的聲音；沒載入好之前不會退回中國腔 */
+function twVoices() { try { return speechSynthesis.getVoices().filter(function (v) { return /zh[-_]TW/i.test(v.lang) || /美佳|Mei-?Jia/i.test(v.name); }); } catch (e) { return []; } }
+function pickVoice() {
+  var vs = twVoices();
+  zhVoice = vs.find(function (v) { return v.name === SET.voice; }) || vs.find(function (v) { return /美佳|Mei-?Jia/i.test(v.name) && /premium|enhanced|高品質|增強/i.test(v.name); }) ||
+    vs.find(function (v) { return /美佳|Mei-?Jia/i.test(v.name); }) || vs[0] || null;
+}
 try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } catch (e) { }
-function speak(text) {
+/* 每個角色的聲音：音高、速度（阿公阿嬤講慢一點） */
+var VOICE_STYLE = [[0.8, 0.8], [1.05, 0.8], [0.75, 0.95], [1.2, 0.95], [0.95, 1.05], [1.3, 1], [0.9, 0.9], [1.15, 1.05]];
+function speak(text, av) {
   if (!SET.speech || !window.speechSynthesis) return;
-  try { var u = new SpeechSynthesisUtterance(text); u.lang = 'zh-TW'; if (zhVoice) u.voice = zhVoice; u.rate = 0.95; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { }
+  if (!zhVoice) pickVoice();
+  try {
+    var u = new SpeechSynthesisUtterance(text), st = av != null ? VOICE_STYLE[av % 8] : [1, 0.95];
+    u.lang = 'zh-TW'; if (zhVoice) u.voice = zhVoice;
+    u.pitch = st[0]; u.rate = st[1];
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch (e) { }
 }
 
 /* ----- 音效：出牌「啪」、擲骰子、洗牌（用 Web Audio 合成，不用下載檔案） ----- */
@@ -145,21 +159,35 @@ function renderSettings() {
     '<div class="panel"><h3>字體大小</h3><div class="chips" id="fsChips">' + [[18, '大'], [20, '較大'], [23, '特大']].map(function (x) { return '<button class="chip' + (SET.fs === x[0] ? ' on' : '') + '" data-fs="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
     '<h3>電腦出牌速度</h3><div class="chips" id="spChips">' + [[2, '慢'], [1, '中'], [0, '快']].map(function (x) { return '<button class="chip' + (SET.speed === x[0] ? ' on' : '') + '" data-sp="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
     sw('sfx', '🀄 打牌音效', '出牌「啪」一聲、擲骰子、發牌') +
-    sw('speech', '🔊 語音報牌', '打牌時唸出「五萬」「碰」「胡」') +
+    sw('speech', '🔊 語音報牌（台灣腔）', '打牌時唸出「五萬」「碰」「胡」，每個角色聲音不同') +
+    '<div class="panel" id="vBox"></div>' +
     sw('num', '🔢 筒、條牌角加數字', '一眼看出是幾筒、幾條') +
     '<button class="item" id="sLink"><span class="t"><b>📤 分享遊戲給朋友</b><small>複製網址貼到 LINE（會用外部瀏覽器開）</small></span><span class="badge">複製</span></button>' +
     '<button class="item" id="sReset"><span class="t"><b>清除這支手機的紀錄</b><small>本機戰績與未打完的牌局</small></span><span class="badge gray">清除</span></button>' +
     '</div><p class="foot"><b>' + esc(verText()) + '</b><br>' + (on ? '已連線（ID ' + Online.uid.slice(0, 6) + '）' : esc(window.Online && Online.reason || '離線模式')) + '</p>';
   $('sName').onclick = function () { askName(renderSettings, true); };
+  renderVoice();
   $('fsChips').querySelectorAll('.chip').forEach(function (b) { b.onclick = function () { SET.fs = +b.dataset.fs; saveSet(); renderSettings(); }; });
   $('spChips').querySelectorAll('.chip').forEach(function (b) { b.onclick = function () { SET.speed = +b.dataset.sp; saveSet(); renderSettings(); }; });
-  $('settingsBox').querySelectorAll('[data-sw]').forEach(function (b) { b.onclick = function () { var k = b.dataset.sw; SET[k] = !SET[k]; saveSet(); renderSettings(); if (k === 'speech' && SET.speech) speak('五萬'); if (k === 'sfx' && SET.sfx) SFX.clack(); }; });
+  $('settingsBox').querySelectorAll('[data-sw]').forEach(function (b) { b.onclick = function () { var k = b.dataset.sw; SET[k] = !SET[k]; saveSet(); renderSettings(); if (k === 'speech' && SET.speech) speak('五萬', SET.av); if (k === 'sfx' && SET.sfx) SFX.clack(); }; });
   $('sLink').onclick = function () { copyLink(shareURL(''), '🀄 一起來打麻將！點這裡：'); };
   $('sReset').onclick = function () {
     sheet('<h2>確定清除？</h2><p>本機戰績與未打完的牌局會刪除（名字與線上英雄榜不受影響）。</p><div class="row"><button class="btn" onclick="closeSheet()">取消</button><button class="btn primary" id="rsOk">清除</button></div>');
     $('rsOk').onclick = function () { localStorage.removeItem(KP + 'mj_save'); localStorage.removeItem(KP + 'mj_stats'); STATS = { games: 0, hu: 0, zimo: 0, score: 0, best: 0, first: 0 }; closeSheet(); toast('已清除'); renderSettings(); };
   };
 }
+
+function renderVoice() {
+  var box = $('vBox'); if (!box) return;
+  pickVoice(); var vs = twVoices();
+  box.innerHTML = '<h3>語音聲音</h3>' + (vs.length ? '<div class="chips">' + vs.map(function (v) {
+    return '<button class="chip' + (zhVoice && zhVoice.name === v.name ? ' on' : '') + '" data-v="' + esc(v.name) + '">' + esc(v.name) + '</button>'; }).join('') + '</div>' :
+    '<div class="note">這支手機還沒有「台灣中文」的語音，目前會用手機預設的聲音。<br>iPhone：設定 → 輔助使用 → 朗讀內容 → 聲音 → 中文（台灣）→ 下載「美佳」（選「增強版」更自然），下載好再回來。</div>') +
+    '<h3>試聽各角色</h3><div class="chips">' + AVATARS.map(function (a, i) { return '<button class="chip" data-t="' + i + '">' + a.n + '</button>'; }).join('') + '</div>';
+  box.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { SET.voice = b.dataset.v; saveSet(); pickVoice(); renderVoice(); speak('碰！', SET.av); }; });
+  box.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { var wasOn = SET.speech; SET.speech = true; speak(['五萬，碰！', '東風，胡了！', '八條，槓！', '三筒，吃！'][b.dataset.t % 4], +b.dataset.t); SET.speech = wasOn; }; });
+}
+try { speechSynthesis.addEventListener('voiceschanged', function () { if (curView === 'settings') renderVoice(); }); } catch (e) { }
 
 /* ----- 分享連結（LINE 會用外部瀏覽器開） ----- */
 function shareURL(q) {
